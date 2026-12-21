@@ -70,7 +70,9 @@ instead of `vendor/`. Everything is deterministic: there is no `Math.random`, so
 ./fetch_osm.sh
 ```
 
-This downloads the airport (13.144,77.607,13.266,77.766) from the Overpass API into `osm/` (ignored by git) and rebuilds `data.json`.
+This downloads the airport and its surroundings (`13.160,77.655,13.250,77.750`) from the Overpass API
+into `osm/` (ignored by git) and rebuilds `data.json`. Areas are south, west, north, east. The map changes over time, so a
+rebuilt model can differ from the one committed here.
 
 ## Accuracy
 
