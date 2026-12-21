@@ -221,3 +221,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- 3D model ---
+.DS_Store
+# raw OpenStreetMap downloads used to rebuild data.json (large, and re-downloadable with fetch_osm.sh)
+osm/
+# the three.js build folder is bundled on purpose so the model runs offline (the template above ignores build/)
+!vendor/three/build/

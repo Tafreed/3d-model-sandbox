@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Estadio Santiago Bernabéu in 3D · Real Madrid · Retractable Roof, -30m Underground Pitch &amp; 360° Cameras</title>
+<meta name="description" content="Interactive 3D digital twin of Real Madrid's renovated Estadio Santiago Bernabéu in Madrid, Spain, built with Three.js, Theatre.js and real OpenStreetMap data. Operate the motorized retractable PTFE roof, retract all 6 UEFA grass pitch trays into the 30m-deep underground Hypogeum greenhouse cave with UV grow-lights and reveal the 360° Concert Stage, and explore inside via 360° panoramic cameras, the 360° Halo Video Scoreboard, and the 4-cable 360° Aerial Spidercam.">
+<script>/* Local vendor bundles on localhost/file; public CDNs online */
+{const local=/^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname)||location.protocol==='file:',v='0.165.0',cdn='https://cdn.jsdelivr.net/npm/three@'+v;
+ const im=document.createElement('script');im.type='importmap';im.textContent=JSON.stringify({imports:local?{
+   three:'./vendor/three/build/three.module.js',
+   'three/addons/':'./vendor/three/examples/jsm/',
+   '@theatre/core':'./vendor/theatre/core.js?v=3',
+   '@theatre/studio':'./vendor/theatre/studio.js?v=3'
+ }:{
+   three:cdn+'/build/three.module.js',
+   'three/addons/':cdn+'/examples/jsm/',
+   '@theatre/core':'https://esm.sh/@theatre/core@0.7.2',
+   '@theatre/studio':'https://esm.sh/@theatre/studio@0.7.2'
+ }});
+ document.currentScript.after(im);
+ const l=document.createElement('link');l.rel='stylesheet';l.href=local?'vendor/fonts/fonts.css':'https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap';document.head.appendChild(l)}</script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffffeb,#0e1420eb);--ink:light-dark(#101520,#eef2f7);--mute:light-dark(#566070,#98a4b5);--line:light-dark(#d8dfe8,#263142);--chip:light-dark(#eef2f7,#192231);--gold:#f5c542;--navy:#0b2255;--cyan:#38bdf8;--uv:#d946ef;--green:#22c55e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#0b182e;color:var(--ink);font:14.5px/1.42 Barlow,system-ui,sans-serif;overflow:hidden}
+canvas{display:block;touch-action:none}
+#stage{position:fixed;inset:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.panel{background:var(--bg);backdrop-filter:blur(13px);-webkit-backdrop-filter:blur(13px);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 28px #00000042}
+.sg{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;letter-spacing:.02em}
+
+/* top header */
+#top{position:fixed;left:12px;top:12px;right:12px;display:flex;gap:10px;align-items:flex-start;pointer-events:none;z-index:5}
+#top>*{pointer-events:auto}
+#brand{padding:9px 14px;display:flex;gap:12px;align-items:center}
+#brand h1{margin:0;font:700 24px/1.05 "Barlow Condensed",sans-serif}
+#brand p{margin:2px 0 0;font-size:13px;color:var(--mute)}
+#code{background:var(--navy);color:var(--gold);border:2px solid var(--gold);border-radius:5px;padding:2px 9px;font-size:21px;line-height:1.1;box-shadow:0 2px 8px #0004}
+#find{position:relative;flex:1;max-width:390px;margin-left:auto}
+#q{width:100%;height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);backdrop-filter:blur(12px);font-size:14.5px;box-shadow:0 6px 24px #0003}
+#res{position:absolute;left:0;right:0;top:50px;max-height:58vh;overflow:auto;padding:6px;display:none}
+#res.on{display:block}
+#res button{display:flex;width:100%;gap:10px;align-items:center;text-align:left;border:0;background:none;padding:8px;border-radius:6px;min-height:40px}
+#res button:hover,#res button.hi{background:var(--chip)}
+#res small{color:var(--mute);margin-left:auto}
+#menu{display:none;height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:600;box-shadow:0 6px 24px #0003}
+
+/* buttons & sliders */
+.row{display:flex;flex-wrap:wrap;gap:5px}
+.btn{border:1px solid var(--line);background:var(--chip);border-radius:7px;padding:5px 9px;min-height:33px;font-size:13.5px;transition:border-color .15s,background .15s,color .15s}
+.btn:hover{border-color:var(--mute)}
+.btn.on{background:var(--gold);border-color:var(--gold);color:#111;font-weight:700}
+.btn.uv.on{background:var(--uv);border-color:#f5d0fe;color:#fff}
+.btn.cam360{border-color:#38bdf866}
+.btn.cam360.on{background:var(--cyan);border-color:#bae6fd;color:#061526;font-weight:700}
+
+/* left engineering & 360 HUD */
+#hud{position:fixed;left:12px;top:82px;width:274px;display:flex;flex-direction:column;gap:8px;z-index:4;pointer-events:none}
+#hud>*{pointer-events:auto}
+#hud-top{display:flex;gap:8px;align-items:center}
+#comp{width:46px;height:46px;flex:none;border-radius:50%;background:var(--bg);border:1px solid var(--line);box-shadow:0 4px 14px #0003;position:relative;padding:0}
+#needle{position:absolute;inset:5px}
+#cam-pill{flex:1;padding:7px 10px;font-size:12.5px;line-height:1.25}
+#cam-pill b{display:block;font:700 15px/1.1 "Barlow Condensed",sans-serif;color:var(--cyan);letter-spacing:.03em}
+
+#mech-card{padding:11px 13px;display:flex;flex-direction:column;gap:9px}
+#mech-card h2{margin:0;font:700 16px/1.1 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.04em;display:flex;justify-content:space-between;align-items:center}
+.m-blk{display:flex;flex-direction:column;gap:5px;padding-top:7px;border-top:1px solid var(--line)}
+.m-hd{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600}
+.m-st{font:700 12.5px/1 "Barlow Condensed",sans-serif;padding:2px 6px;border-radius:4px;background:var(--chip);color:var(--gold);letter-spacing:.03em}
+.m-st.uv{color:#f0abfc}
+.m-sl{width:100%;accent-color:var(--gold);cursor:pointer;margin:1px 0}
+.m-sl.uv{accent-color:var(--uv)}
+#hud-togs{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#hud-togs .btn{font-size:13px;padding:5px 7px;text-align:center;font-weight:600}
+
+/* active 360 banner */
+#pano-hint{position:fixed;left:50%;bottom:72px;transform:translateX(-50%);max-width:calc(100% - 28px);padding:5px 12px;border-radius:20px;font-size:12.8px;font-weight:600;z-index:6;display:none;align-items:center;gap:10px;border-color:var(--cyan)}
+#pano-hint.on{display:flex}
+#pano-hint b,#pano-hint button{flex:none;white-space:nowrap}
+#pano-hint span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pano-hint b{color:var(--cyan);font-family:"Barlow Condensed",sans-serif;font-size:15px;letter-spacing:.04em}
+
+/* right side panel */
+#side{position:fixed;right:12px;top:76px;bottom:80px;width:332px;display:flex;flex-direction:column;overflow:hidden;z-index:4}
+#side section{padding:9px 13px;border-bottom:1px solid var(--line)}
+#side h2{margin:0 0 6px;font:700 16px/1.1 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.03em}
+.tog{display:flex;align-items:center;gap:6px;font-size:13.2px;padding:2px 0;min-height:25px;cursor:pointer}
+.tog input{width:15px;height:15px;accent-color:var(--gold)}
+#lay{display:grid;grid-template-columns:1fr 1fr;column-gap:6px}
+#tabs{display:flex;gap:4px;overflow-x:auto;padding-bottom:2px}
+#tabs .btn{flex:none;font-size:13px;min-height:30px;padding:3px 8px}
+#list{flex:1;overflow:auto;padding:8px 13px 13px;display:flex;flex-wrap:wrap;gap:5px;align-content:flex-start}
+#list .cnt{width:100%;font-size:12.8px;color:var(--mute);margin-bottom:2px}
+
+/* stadium & Madrid chips & floating 3D labels */
+.s-sys{background:#0b2255;color:var(--gold);border:2px solid var(--gold)}
+.s-hyp{background:#3b0764;color:#f5d0fe;border:2px solid #e879f9}
+.s-360{background:#06283d;color:#7ee0ff;border:2px solid var(--cyan)}
+.s-std{background:#ffffff;color:#0b2255;border:2px solid #0b2255}
+.s-mad{background:#7c2d12;color:#ffedd5;border:2px solid #fdba74}
+.chip{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:14.5px;border-radius:4px;padding:3px 8px;min-height:30px;cursor:pointer}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:2}
+.lb{position:absolute;left:0;top:0;white-space:nowrap;pointer-events:auto;cursor:pointer;font:700 13px/1 "Barlow Condensed",sans-serif;padding:3px 6px;border-radius:3px;display:none;will-change:transform;box-shadow:0 3px 10px #0006}
+.lb.big{font-size:15.5px;padding:4px 8px}
+.lb.sel{outline:3px solid #fff;outline-offset:1px;z-index:3}
+.lb::after{content:"";position:absolute;left:50%;top:100%;width:2px;height:8px;background:inherit;transform:translateX(-50%)}
+
+/* info card */
+#info{position:fixed;left:12px;bottom:80px;width:min(395px,calc(100% - 24px));padding:12px 14px 14px;z-index:5;display:none}
+#info.on{display:block}
+#info .hd{display:flex;gap:9px;align-items:center}
+#info h3{margin:0;font:700 22px/1.05 "Barlow Condensed",sans-serif}
+#info .sub{margin:4px 0 8px;color:var(--mute);font-size:13.5px}
+#info dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 13px;margin:0;font-size:13.5px}
+#info dt{color:var(--mute)}#info dd{margin:0;font-weight:600}
+#x{margin-left:auto;width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:var(--chip);font-size:19px;line-height:1}
+
+/* Theatre.js Director Timeline Bar */
+#theatre-bar{position:fixed;left:12px;right:12px;bottom:12px;min-height:52px;padding:6px 12px;display:flex;align-items:center;gap:8px;z-index:5;flex-wrap:nowrap}
+#th-badge{background:#0b192c;color:#7ee0ff;border:1px solid #2d5a7b;border-radius:5px;padding:3px 7px;font:700 12.5px/1.1 "Barlow Condensed",sans-serif;letter-spacing:.05em;flex:none}
+#th-play{min-width:82px;font-weight:700;flex:none}
+#th-scrub{flex:1;min-width:100px;accent-color:var(--gold);cursor:pointer}
+#th-time{font:700 13.5px/1 "Barlow Condensed",monospace;min-width:66px;text-align:right;color:var(--mute);flex:none}
+#th-acts{display:flex;gap:4px;flex:none}
+#th-acts .btn,#th-cam{font-size:12.2px;min-height:29px;padding:3px 7px;flex:none;white-space:nowrap}
+
+#coords{position:fixed;left:50%;top:14px;transform:translateX(-50%);font-size:12.5px;padding:4px 10px;z-index:3;white-space:nowrap;pointer-events:none}
+#att{position:fixed;right:16px;bottom:70px;font-size:11.5px;color:#fff;text-shadow:0 1px 2px #000;z-index:3}
+#att a{color:#fff}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 38%,#10285e,#060d1f 72%);color:#fff;z-index:9;text-align:center}
+#load b{font:700 40px/1.05 "Barlow Condensed",sans-serif;display:block;color:var(--gold)}
+#load span{color:#b6c7de}
+#bar{width:280px;height:6px;background:#ffffff22;margin:16px auto 0;border-radius:3px;overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:var(--gold)}
+
+@media(max-width:1180px){#coords{display:none}}
+@media(max-width:920px){
+ #brand p{display:none}#brand h1{font-size:19px}#menu{display:block}
+ #hud{width:246px}
+ #side{top:auto;left:12px;right:12px;bottom:78px;width:auto;height:min(54vh,430px);transform:translateY(calc(100% + 100px));transition:transform .25s}
+ #side.open{transform:none}#th-acts{display:none}
+}
+</style>
+</head>
+<body>
+<div id="load"><div><b>Estadio Santiago Bernabéu in 3D</b><span id="lt">Loading Real Madrid bowl, retractable PTFE roof &amp; -30m Hypogeum…</span><div id="bar"><i></i></div></div></div>
+<div id="stage"></div>
+<div id="labels"></div>
+
+<header id="top">
+  <div id="brand" class="panel"><span id="code" class="sg">RMA</span><div><h1>Estadio Santiago Bernabéu in 3D</h1><p>Real Madrid C.F. · Retractable Roof · -30m Underground Pitch · 360° Cameras &amp; Halo</p></div></div>
+  <div id="find"><input id="q" type="search" placeholder="Search Roof, Hypogeum Cave, Tray 1–6, 360° Halo, Spidercam, Torre Picasso…" autocomplete="off" aria-label="Search Santiago Bernabéu &amp; Madrid"><div id="res" class="panel"></div></div>
+  <button id="menu">Explore</button>
+</header>
+
+<div id="coords" class="panel">40.45304° N, 3.68821° W · Paseo de la Castellana, Madrid · 85,000 Seats</div>
+
+<div id="pano-hint" class="panel">
+  <b id="pano-title">360° CENTER PITCH CAM</b>
+  <span>Drag to look 360° (up at Halo &amp; Roof, down at Pitch) · Scroll to zoom</span>
+  <button class="btn" id="pano-exit" style="min-height:26px;padding:2px 8px;font-size:12px">Exit 360°</button>
+</div>
+
+<div id="hud">
+  <div id="hud-top">
+    <button id="comp" title="Point north" aria-label="Rotate view to north up"><svg id="needle" viewBox="0 0 44 44"><path d="M22 3 28 22H16z" fill="#f5c542"/><path d="M22 41 16 22h12z" fill="#7f8b99"/><text x="22" y="15" text-anchor="middle" font-size="8" font-weight="700" fill="#0b2255" font-family="Barlow">N</text></svg></button>
+    <div id="cam-pill" class="panel"><b id="cam-mode">EXTERIOR ORBIT</b><span id="cam-sub">Drag to orbit · Right-drag to pan</span></div>
+  </div>
+
+  <div id="mech-card" class="panel">
+    <h2><span>Stadium Engineering</span><span style="font-size:12px;color:var(--mute);font-weight:600">LIVE</span></h2>
+
+    <div class="m-blk">
+      <div class="m-hd"><span>Retractable PTFE Roof</span><span class="m-st" id="roof-st">OPEN · 0%</span></div>
+      <button class="btn" id="btn-roof">Close Retractable Roof</button>
+      <input class="m-sl" id="sl-roof" type="range" min="0" max="100" step="0.5" value="0" aria-label="Retractable roof position percentage">
+    </div>
+
+    <div class="m-blk">
+      <div class="m-hd"><span>-30m Underground Pitch</span><span class="m-st uv" id="pitch-st">MATCH TURF · 0%</span></div>
+      <button class="btn uv" id="btn-pitch">Store Pitch Underground</button>
+      <input class="m-sl uv" id="sl-pitch" type="range" min="0" max="100" step="0.5" value="0" aria-label="Underground Hypogeum pitch retraction percentage">
+    </div>
+
+    <div class="m-blk" id="hud-togs">
+      <button class="btn uv" id="btn-cutaway" title="X-Ray cutaway through Paseo de la Castellana into the -30m Hypogeum greenhouse cave">X-Ray Cutaway</button>
+      <button class="btn" id="night" title="Champions League night floodlights &amp; glowing stainless-steel louver facade">Night Match</button>
+      <button class="btn cam360" id="btn-autopan" title="Continuously pan or orbit 360 degrees">360° Auto-Pan</button>
+      <button class="btn" id="studio-btn" title="Open Theatre.js keyframe editor">Theatre Studio</button>
+    </div>
+  </div>
+</div>
+
+<aside id="side" class="panel">
+  <section><h2>360° Panoramic Cameras</h2><div class="row" id="cams360"></div></section>
+  <section><h2>Stadium &amp; Madrid Views</h2><div class="row" id="views"></div></section>
+  <section><h2>Layers</h2><div id="lay"></div></section>
+  <section style="border:0;padding-bottom:5px"><h2>Browse Systems &amp; Landmarks</h2><div id="tabs"></div></section>
+  <div id="list"></div>
+</aside>
+
+<section id="info" class="panel" aria-live="polite"><div class="hd"><span id="ib" class="chip"></span><h3 id="it"></h3><button id="x" aria-label="Close details">×</button></div><p class="sub" id="is"></p><dl id="id"></dl></section>
+
+<div id="theatre-bar" class="panel">
+  <span id="th-badge">THEATRE.JS</span>
+  <button class="btn" id="th-play">▶ Play Tour</button>
+  <input id="th-scrub" type="range" min="0" max="60" step="0.05" value="0" aria-label="Theatre.js sequence timeline">
+  <span id="th-time">00.0s / 60s</span>
+  <div id="th-acts">
+    <button class="btn" data-act="0">1 · Castellana &amp; 360° Bowl</button>
+    <button class="btn" data-act="15">2 · Closing Roof</button>
+    <button class="btn" data-act="30">3 · -30m Underground Pitch</button>
+    <button class="btn" data-act="48">4 · Champions League Night</button>
+  </div>
+  <button class="btn on" id="th-cam" title="Allow Theatre.js sequence to drive camera &amp; mechanics">Sync</button>
+</div>
+
+<div id="att">Madrid OSM © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL) · Three.js + Theatre.js</div>
+
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {getProject,types,onChange} from '@theatre/core';
+import studio from '@theatre/studio';
+
+{
+const $=i=>document.getElementById(i);
+let LAT0=40.45304,LON0=-3.68821,STAD_YAW_DEG=4.2;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hash=s=>{let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619);return(h>>>0)/4294967296};
+
+/* ---------- load Madrid Chamartín & AZCA data.json ---------- */
+async function load(){
+  const r=await fetch('data.json');
+  const rd=r.body.getReader();const parts=[];let got=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;
+    $('lt').textContent=`Loading Chamartín, Paseo de la Castellana & Bernabéu… ${Math.round(got/1024)} KB`;$('bar').firstChild.style.width=Math.min(100,got/5800)+'%'}
+  const all=new Uint8Array(got);let o=0;for(const p of parts){all.set(p,o);o+=p.length}
+  return JSON.parse(new TextDecoder().decode(all));
+}
+let recs;
+try{recs=await load()}catch(e){$('lt').textContent='Could not load Bernabéu data.json.';throw e}
+const K=k=>recs.filter(r=>r.k===k);
+{const m=recs.find(r=>r.k==='meta');if(m){LAT0=m.lat0;LON0=m.lon0;STAD_YAW_DEG=m.yaw??4.2}}
+
+const DEV=location.search.includes('dev'),bust=DEV?'?v='+Date.now():'';
+const DETAIL=Object.fromEntries(await Promise.all(['stadium','mechanisms','city','surroundings'].map(n=>import(`./detail/${n}.js${bust}`).then(m=>[n,m],e=>{console.error('detail module '+n,e);return[n,null]}))));
+try{await document.fonts.load('700 90px "Barlow Condensed"')}catch{}
+
+/* ---------- renderer, scene & OrbitControls (supports exterior orbit + true inside 360° look-around!) ---------- */
+const renderer=new THREE.WebGLRenderer({antialias:true,logarithmicDepthBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.NeutralToneMapping;renderer.toneMappingExposure=1.02;
+$('stage').appendChild(renderer.domElement);
+
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(45,1,.25,35000);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.dampingFactor=.08;
+controls.maxPolarAngle=Math.PI*.492;controls.minDistance=4;controls.maxDistance=3800;
+controls.screenSpacePanning=false;
+
+scene.environment=new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(),.04).texture;
+scene.environmentIntensity=.44;
+const hemi=new THREE.HemisphereLight(0xd5e6fa,0x736c5e,.96);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff4e0,2.7);sun.position.set(-750,1150,680);sun.castShadow=true;
+Object.assign(sun.shadow.camera,{left:-950,right:950,top:950,bottom:-950,near:80,far:3600});
+sun.shadow.mapSize.set(4096,4096);sun.shadow.bias=-.00035;scene.add(sun);scene.add(sun.target);
+
+// Interior stadium bowl fill light (boosts under-roof floodlight illumination on night matches or closed roof!)
+const bowlLight=new THREE.PointLight(0xfff8eb,1.2,230,.85);
+bowlLight.position.set(0,48,0);
+
+// Aligned root group for Estadio Santiago Bernabéu along Paseo de la Castellana (4.2° East of North)
+const stadiumRoot=new THREE.Group();
+stadiumRoot.name='bernabeuRoot';
+stadiumRoot.rotation.y=-STAD_YAW_DEG*Math.PI/180;
+stadiumRoot.add(bowlLight);
+scene.add(stadiumRoot);
+stadiumRoot.updateMatrixWorld(true);
+
+const toWorld=(lx,ly,lz)=>stadiumRoot.localToWorld(new THREE.Vector3(lx,ly,lz));
+const V=(p,y=0)=>new THREE.Vector3(p[0],y,-p[1]);
+const ang=d=>Math.atan2(-d[0],d[1]);
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],len=a=>Math.hypot(a[0],a[1]),nrm=a=>{const l=len(a)||1;return[a[0]/l,a[1]/l]};
+const cent=p=>{let x=0,y=0,n=p.length-(p[0][0]===p[p.length-1][0]&&p[0][1]===p[p.length-1][1]?1:0);for(let i=0;i<n;i++){x+=p[i][0];y+=p[i][1]}return[x/n,y/n]};
+const area=p=>{let a=0;for(let i=0;i<p.length-1;i++)a+=p[i][0]*p[i+1][1]-p[i+1][0]*p[i][1];return Math.abs(a)/2};
+const C3=c=>new THREE.Color(c);
+
+/* ---------- deterministic procedural textures ---------- */
+const rng=a=>()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+function ctex(W,H,draw,metres){const c=document.createElement('canvas');c.width=W;c.height=H;draw(c.getContext('2d'),W,H);const t=new THREE.CanvasTexture(c);
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;if(metres)t.repeat.set(1/metres[0],1/metres[1]);return t}
+const grain=(x,W,H,r,n,cols,a,sz)=>{for(let i=0;i<n;i++){x.globalAlpha=a*(.35+r()*.65);x.fillStyle=cols[(r()*cols.length)|0];const s=sz*(.5+r());x.fillRect(r()*W,r()*H,s,s)}x.globalAlpha=1};
+const blot=(x,W,H,r,n,col,a,rad)=>{for(let i=0;i<n;i++){const cx=r()*W,cy=r()*H,rr=rad*(.4+r());const g=x.createRadialGradient(cx,cy,0,cx,cy,rr);g.addColorStop(0,col);g.addColorStop(1,'transparent');
+  x.globalAlpha=a*(.4+r()*.6);x.fillStyle=g;x.fillRect(cx-rr,cy-rr,rr*2,rr*2)}x.globalAlpha=1};
+
+const cityTex=ctex(1024,1024,(x,W,H)=>{
+  const r=rng(28036),g=['#c7c1b6','#b9b2a6','#cfc9be','#aba498'];
+  x.fillStyle=g[0];x.fillRect(0,0,W,H);
+  blot(x,W,H,r,85,g[1],.28,130);blot(x,W,H,r,70,g[2],.25,110);blot(x,W,H,r,55,g[3],.22,140);
+  grain(x,W,H,r,38000,['#000','#fff','#8c857b'],.08,2);
+},[280,280]);
+
+const GLASS=(()=>{const mk=lit=>ctex(256,256,(x,W,H)=>{
+  const g=x.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,lit?'#ffe5b4':'#7396b0');g.addColorStop(1,lit?'#f3c682':'#42637c');
+  x.fillStyle=g;x.fillRect(0,0,W,H);
+  x.fillStyle=lit?'#0b0f16':'#d0d7df';
+  for(let i=0;i<=4;i++)x.fillRect(i*W/4-2,0,4,H);
+  x.fillRect(0,H*.82,W,H*.18);x.fillRect(0,0,W,6);
+},[6,4.2]);return{wall:mk(false),lit:mk(true)}})();
+
+const CORR=ctex(64,64,(x,W,H)=>{x.fillStyle='#d4d8dc';x.fillRect(0,0,W,H);for(let i=0;i<W;i+=8){const g=x.createLinearGradient(i,0,i+8,0);g.addColorStop(0,'#b5bbc0');g.addColorStop(.5,'#e7eaed');g.addColorStop(1,'#b5bbc0');x.fillStyle=g;x.fillRect(i,0,8,H)}},[1.6,1.6]);
+
+const M=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.9,metalness:0,...o});
+const MAT={city:M(0xffffff,{map:cityTex,roughness:.92})};
+const lift=(m,u)=>{m.polygonOffsetFactor=-u;m.polygonOffsetUnits=-u*4};
+
+const groups={};
+const G=k=>groups[k]||(groups[k]=(()=>{const g=new THREE.Group();g.name=k;scene.add(g);return g})());
+
+const wuv=g=>{const p=g.attributes.position,u=new Float32Array(p.count*2);for(let i=0;i<p.count;i++){u[i*2]=p.getX(i);u[i*2+1]=-p.getZ(i)}g.setAttribute('uv',new THREE.BufferAttribute(u,2));return g};
+const shapeOf=p=>{const s=new THREE.Shape();p.forEach((q,i)=>i?s.lineTo(q[0],q[1]):s.moveTo(q[0],q[1]));return s};
+const flat=(p,y)=>wuv(new THREE.ShapeGeometry(shapeOf(p)).rotateX(-Math.PI/2).translate(0,y,0));
+
+/* ---------- Madrid Ground Plane WITH Rotated Cutout Under Stadium & -30m Hypogeum Cave! ---------- */
+let pitGrp=null;
+{
+  const R=22000;
+  const outer=new THREE.Shape([new THREE.Vector2(-R,-R),new THREE.Vector2(R,-R),new THREE.Vector2(R,R),new THREE.Vector2(-R,R)]);
+  // Stadium local hole lx in [-126, +122], lz in [-118, +118] mapped to 2D shape coords (e = world.x, n = -world.z)
+  // Note: clockwise winding in (e, n) creates a clean hole inside counter-clockwise outer!
+  const holeCorners=[[-126,-118],[-126,118],[122,118],[122,-118]].map(([lx,lz])=>{
+    const w=toWorld(lx,0,lz);
+    return new THREE.Vector2(w.x,-w.z);
+  });
+  const holePath=new THREE.Path(holeCorners);
+  outer.holes.push(holePath);
+  const groundGeo=wuv(new THREE.ShapeGeometry(outer).rotateX(-Math.PI/2).translate(0,-.22,0));
+  const ground=new THREE.Mesh(groundGeo,MAT.city);
+  ground.receiveShadow=true;
+  scene.add(ground);
+
+  // Architectural cross-section earth retaining walls around the West Castellana cutaway pit (y = -0.22 down to -30.6 m)
+  // so toggling "X-Ray Cutaway" looks like a clean engineering section cut into the Madrid subsoil!
+  pitGrp=new THREE.Group();
+  pitGrp.visible=false;
+  const earthMat=M(0x232730,{roughness:.95,side:THREE.DoubleSide});
+  const pitFloor=new THREE.Mesh(new THREE.PlaneGeometry(86,238).rotateX(-Math.PI/2),earthMat);
+  pitFloor.position.set(-84,-30.5,0);pitGrp.add(pitFloor);
+  const pitWest=new THREE.Mesh(new THREE.PlaneGeometry(238,30.4).rotateY(Math.PI/2),earthMat);
+  pitWest.position.set(-126,-15.3,0);pitGrp.add(pitWest);
+  for(const sz of [-1,1]){
+    const pitSide=new THREE.Mesh(new THREE.PlaneGeometry(86,30.4),earthMat);
+    pitSide.position.set(-84,-15.3,sz*118);pitGrp.add(pitSide);
+  }
+  stadiumRoot.add(pitGrp);
+}
+
+/* ---------- Detail Module Context & Execution ---------- */
+const LIGHTS={w:[],g:[],r:[],b:[],y:[]};
+const light=(k,p,y=0)=>{LIGHTS[k].push(p[0],y+.25,-p[1])};
+const nightFns=[],frameFns=[];
+
+const ctx={
+  THREE,mergeGeometries,K,recs,V,ang,sub,len,nrm,hash,rng,cent,area,shapeOf,wuv,flat,
+  G,M,MAT,GLASS,CORR,ctex,grain,blot,C3,lift,stadiumRoot,
+  light,onNight:fn=>nightFns.push(fn),onFrame:fn=>frameFns.push(fn)
+};
+const run=n=>{try{return DETAIL[n]?.build(ctx)}catch(e){console.error('detail/'+n,e);return null}};
+
+const STAD=run('stadium');
+const MECH=run('mechanisms');
+const TOWERS=run('city')||[];
+run('surroundings');
+
+// Register layer groups for stadium & mechanisms
+groups.roof=stadiumRoot.getObjectByName('retractableRoof');
+groups.pitch=stadiumRoot.getObjectByName('pitchSystem');
+groups.hypogeum=stadiumRoot.getObjectByName('hypogeum');
+groups.bowl=STAD?.bowlGrp;
+groups.facade=STAD?.facadeGrp;
+groups.halo=STAD?.haloGrp;
+
+/* ---------- Night Point-Light Sprites (Castellana traffic, streetlights & AZCA beacons) ---------- */
+const dot=(()=>{const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d');const g=x.createRadialGradient(16,16,0,16,16,16);g.addColorStop(0,'#fff');g.addColorStop(.35,'#ffffffcc');g.addColorStop(1,'#fff0');x.fillStyle=g;x.fillRect(0,0,32,32);return new THREE.CanvasTexture(c)})();
+const LG=new THREE.Group();scene.add(LG);LG.visible=false;
+for(const [k,col,sz] of[['w',0xfff4d6,4.5],['r',0xff3535,5],['y',0xffc67d,6]]){
+  if(!LIGHTS[k].length)continue;
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(LIGHTS[k],3));
+  LG.add(new THREE.Points(g,new THREE.PointsMaterial({color:col,size:sz,map:dot,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,sizeAttenuation:false})));
+}
+
+/* ============================================================================
+   MECHANICAL SYSTEMS CONTROLLER (RETRACTABLE ROOF + -30m UNDERGROUND PITCH + X-RAY)
+   ============================================================================ */
+let roofVal=0,roofGoal=null;       // 0 = Open, 1 = Closed
+let pitchVal=0,pitchGoal=null;     // 0 = Match Turf Deployed, 1 = Stored in -30m Hypogeum + Concert Stage
+let cutawayOn=false;
+
+function updateMechUI(){
+  const rPct=Math.round(roofVal*100);
+  $('sl-roof').value=(roofVal*100).toFixed(1);
+  $('roof-st').textContent=roofVal>.985?'CLOSED · 100%':roofVal<.015?'OPEN · 0%':`${roofGoal!==null&&roofGoal<roofVal?'OPENING':'CLOSING'} · ${rPct}%`;
+  const roofTargetClosed=roofGoal!==null?roofGoal>.5:roofVal>.5;
+  $('btn-roof').textContent=roofTargetClosed?'Open Retractable Roof':'Close Retractable Roof';
+  $('btn-roof').classList.toggle('on',roofVal>.05);
+
+  const pPct=Math.round(pitchVal*100);
+  $('sl-pitch').value=(pitchVal*100).toFixed(1);
+  let pTxt='MATCH TURF · 0%';
+  if(pitchVal>.96)pTxt='HYPOGEUM + STAGE · 100%';
+  else if(pitchVal>=.015){
+    const trayIdx=Math.min(6,Math.max(1,Math.ceil(((pitchVal-.04)/.88)*6)));
+    pTxt=`TRAY ${trayIdx}/6 · ${pPct}%`;
+  }
+  $('pitch-st').textContent=pTxt;
+  const pitchTargetStored=pitchGoal!==null?pitchGoal>.5:pitchVal>.5;
+  $('btn-pitch').textContent=pitchTargetStored?'Deploy UEFA Match Pitch':'Store Pitch Underground';
+  $('btn-pitch').classList.toggle('on',pitchVal>.05);
+}
+
+function applyRoof(v){
+  roofVal=Math.max(0,Math.min(1,v));
+  MECH?.setRoofClose(roofVal);
+  // Boost interior floodlight fill when roof closes
+  bowlLight.intensity=(night?2.6:1.0)+roofVal*1.15;
+  updateMechUI();
+}
+function applyPitch(v){
+  pitchVal=Math.max(0,Math.min(1,v));
+  MECH?.setPitchRetract(pitchVal);
+  updateMechUI();
+}
+function applyCutaway(v){
+  cutawayOn=!!v;
+  if(pitGrp)pitGrp.visible=cutawayOn;
+  MECH?.setCutaway(cutawayOn);
+  ctx.setStadiumCutaway?.(cutawayOn);
+  $('btn-cutaway').classList.toggle('on',cutawayOn);
+}
+
+$('btn-roof').addEventListener('click',()=>{
+  if(thPlaying)setPlay(false);
+  const target=(roofGoal!==null?roofGoal:roofVal)>.5?0:1;
+  roofGoal=target;
+  updateMechUI();
+});
+$('sl-roof').addEventListener('input',e=>{
+  if(thPlaying)setPlay(false);
+  roofGoal=null;
+  applyRoof(parseFloat(e.target.value)/100);
+});
+
+$('btn-pitch').addEventListener('click',()=>{
+  if(thPlaying)setPlay(false);
+  const target=(pitchGoal!==null?pitchGoal:pitchVal)>.5?0:1;
+  pitchGoal=target;
+  // Automatically turn on X-Ray Cutaway when storing the pitch from an exterior camera so the user sees the -30m cave in action!
+  if(target===1&&!cutawayOn&&!active360)applyCutaway(true);
+  updateMechUI();
+});
+$('sl-pitch').addEventListener('input',e=>{
+  if(thPlaying)setPlay(false);
+  pitchGoal=null;
+  applyPitch(parseFloat(e.target.value)/100);
+});
+
+$('btn-cutaway').addEventListener('click',()=>applyCutaway(!cutawayOn));
+
+/* ============================================================================
+   360° PANORAMIC CAMERAS + EXTERIOR STADIUM CAMERA SYSTEM
+   ============================================================================ */
+let fly=null,active360=null,autoPan=false;
+const ease=t=>t<.5?4*t*t*t:1-(-2*t+2)**3/2;
+
+// 360° Panoramic Camera Presets (local coordinates inside stadiumRoot!)
+// Orbiting at tiny radius (0.45 m) around eyePos with maxPolarAngle = 0.94*PI gives full 360° horizontal + +-80° vertical look-around!
+const CAMS_360=[
+  {
+    id:'pitch360',label:'360° Center Pitch',title:'360° CENTER PITCH CAM',
+    eye:[0,2.8,0],lookDir:[0,.34,-1],fov:68,
+    desc:'Standing on the center circle — drag to look 360° around the 85,000-seat bowl & up at the 360° Halo & Retractable Roof'
+  },
+  {
+    id:'cave360',label:'360° Underground Cave',title:'360° HYPOGEUM CAVE CAM (-15m)',
+    eye:[-25.0,-14.8,34],lookDir:[-.58,-.05,-.81],fov:72,
+    desc:'Inside the 30m-deep subterranean greenhouse cave overlooking all 6 hydraulic turf shelves & UV grow-lights',
+    onEnter:()=>{if(pitchVal<.25&&pitchGoal===null)pitchGoal=1;MECH?.setCutaway(cutawayOn)}
+  },
+  {
+    id:'spider360',label:'360° Spidercam Live',title:'360° AERIAL SPIDERCAM',
+    dynamic:true,fov:66,
+    desc:'Riding the 4-cable 360° Spidercam gliding above the pitch — drag to look 360° in any direction while flying!'
+  },
+  {
+    id:'skywalk360',label:'360° Rooftop Skywalk',title:'360° SKYWALK TERRACE CAM',
+    eye:[-91,52.0,0],lookDir:[.92,-.36,.12],fov:66,
+    desc:'From the 52m panoramic Skywalk terrace overlooking the 360° Halo Video Scoreboard & Retractable Roof'
+  },
+  {
+    id:'vip360',label:'360° Presidential Box',title:'360° PALCO DE HONOR VIP CAM',
+    eye:[-55.5,14.8,0],lookDir:[.96,-.12,.06],fov:62,
+    desc:'Royal Presidential Box (Palco de Honor) view from the West Tribuna across the pitch'
+  },
+];
+
+// Exterior & Architectural Views (local target + spherical offset)
+const EXT_VIEWS=[
+  {id:'overview',label:'Bernabéu Overview',target:[0,18,0],dist:315,az:-1.12,tilt:1.06,fov:45},
+  {id:'xray',label:'-30m Hypogeum X-Ray',target:[-33,-13,4],dist:142,az:-1.44,tilt:1.36,fov:44,cutaway:true},
+  {id:'roofview',label:'Retractable Roof Aerial',target:[0,44,0],dist:215,az:-.55,tilt:.66,fov:45},
+  {id:'castellana',label:'Castellana Prow',target:[-96,26,0],dist:155,az:-1.52,tilt:1.42,fov:46},
+  {id:'azca',label:'AZCA & Torre Picasso',target:[-160,48,155],dist:640,az:.72,tilt:1.12,fov:45},
+];
+
+function syncCamButtons(activeId){
+  for(const b of $('cams360').querySelectorAll('button'))b.classList.toggle('on',b.dataset.c360===activeId);
+  for(const b of $('views').querySelectorAll('button'))b.classList.toggle('on',b.dataset.v===activeId);
+}
+
+function exit360Mode(keepPos=false){
+  if(!active360)return;
+  active360=null;
+  if(STAD?.spiderRig)STAD.spiderRig.visible=true;
+  $('pano-hint').classList.remove('on');
+  $('cam-mode').textContent='EXTERIOR ORBIT';
+  $('cam-sub').textContent='Drag to orbit · Right-drag to pan';
+  controls.rotateSpeed=0.85;
+  controls.enablePan=true;
+  controls.minDistance=4;
+  controls.maxDistance=3800;
+  controls.minPolarAngle=0.05;
+  controls.maxPolarAngle=Math.PI*.492;
+  if(!keepPos){
+    camera.fov=45;camera.updateProjectionMatrix();
+  }
+  syncCamButtons(null);
+}
+
+function enter360Cam(preset){
+  if(thPlaying){thCamSync=false;$('th-cam').classList.remove('on')}
+  fly=null;
+  active360=preset;
+  if(STAD?.spiderRig)STAD.spiderRig.visible=preset.id!=='spider360';
+  preset.onEnter?.();
+
+  $('pano-hint').classList.add('on');
+  $('pano-title').textContent=preset.title;
+  $('cam-mode').textContent=preset.label.toUpperCase();
+  $('cam-sub').textContent='360° Look-Around Active · Drag any direction';
+  syncCamButtons(preset.id);
+
+  // Configure OrbitControls as an inside-out 360° panoramic spherical gimbal (radius 0.45 m)
+  controls.enablePan=false;
+  controls.rotateSpeed=-0.55;
+  controls.minDistance=0.25;
+  controls.maxDistance=18;
+  controls.minPolarAngle=Math.PI*0.06;  // Look down -80° (into underground shaft!)
+  controls.maxPolarAngle=Math.PI*0.94;  // Look straight up +80° (at 360° Halo & closing Retractable Roof!)
+
+  camera.fov=preset.fov||68;
+  camera.updateProjectionMatrix();
+
+  if(!preset.dynamic){
+    const eyeW=toWorld(...preset.eye);
+    const lookEnd=toWorld(
+      preset.eye[0]+preset.lookDir[0],
+      preset.eye[1]+preset.lookDir[1],
+      preset.eye[2]+preset.lookDir[2]
+    );
+    const dir=lookEnd.sub(eyeW).normalize();
+    controls.target.copy(eyeW);
+    // Position camera 0.45 m behind eyeW along dir so camera.lookAt(controls.target) points squarely along dir!
+    camera.position.copy(eyeW).addScaledVector(dir,-0.45);
+    controls.update();
+  } else {
+    // Initialize Spidercam look offset & immediately snap camera to live Spidercam rig!
+    spiderLookDir.set(0,-.35,-0.93).normalize();
+    const sp=STAD?.updateSpidercam?.(performance.now()/1000);
+    const eyeW=(sp?toWorld(sp.localPos.x,sp.localPos.y,sp.localPos.z):toWorld(0,17,0)).add(new THREE.Vector3(0,-.35,0));
+    controls.target.copy(eyeW);
+    camera.position.copy(eyeW).addScaledVector(spiderLookDir,-0.45);
+    controls.update();
+  }
+}
+
+const spiderLookDir=new THREE.Vector3(0,-.42,-.9).normalize();
+
+function flyToWorld(targetW,dist,az,tilt,dur=1050,fov=45){
+  exit360Mode(true);
+  if(Math.abs(camera.fov-fov)>.1){camera.fov=fov;camera.updateProjectionMatrix()}
+  const p1=new THREE.Vector3(
+    targetW.x+Math.sin(az)*Math.sin(tilt)*dist,
+    Math.max(2,targetW.y+Math.cos(tilt)*dist),
+    targetW.z+Math.cos(az)*Math.sin(tilt)*dist
+  );
+  fly={p0:camera.position.clone(),q0:controls.target.clone(),p1,q1:targetW.clone(),t0:performance.now(),dur};
+}
+
+// Render 360° Camera buttons & Exterior View buttons
+$('cams360').innerHTML=CAMS_360.map(c=>`<button class="btn cam360" data-c360="${c.id}" title="${esc(c.desc)}">${esc(c.label)}</button>`).join('');
+$('cams360').addEventListener('click',e=>{
+  const b=e.target.closest('[data-c360]');if(!b)return;
+  const preset=CAMS_360.find(c=>c.id===b.dataset.c360);
+  if(preset)enter360Cam(preset);
+});
+$('pano-exit').addEventListener('click',()=>{
+  const v=EXT_VIEWS[0];
+  flyToWorld(toWorld(...v.target),v.dist,v.az,v.tilt,950,v.fov);
+  syncCamButtons('overview');
+});
+
+$('views').innerHTML=EXT_VIEWS.map(v=>`<button class="btn" data-v="${v.id}">${esc(v.label)}</button>`).join('');
+$('views').addEventListener('click',e=>{
+  const b=e.target.closest('[data-v]');if(!b)return;
+  const v=EXT_VIEWS.find(x=>x.id===b.dataset.v);if(!v)return;
+  if(thPlaying){thCamSync=false;$('th-cam').classList.remove('on')}
+  if(v.cutaway&&!cutawayOn)applyCutaway(true);
+  flyToWorld(toWorld(...v.target),v.dist,v.az,v.tilt,1050,v.fov);
+  syncCamButtons(v.id);
+});
+
+$('btn-autopan').addEventListener('click',()=>{
+  autoPan=!autoPan;
+  $('btn-autopan').classList.toggle('on',autoPan);
+});
+
+/* ============================================================================
+   CATALOGUE OF CLICKABLE SYSTEMS, 360° CAMERAS, STADIUM ZONES & MADRID TOWERS
+   ============================================================================ */
+const items=[];
+const item=o=>(items.push(o),o);
+
+// 1. Functional Engineering Systems
+item({
+  cat:'sys',chip:'RETRACTABLE ROOF',cls:'s-sys',name:'Motorized Retractable PTFE Cushion Roof',
+  pos:toWorld(0,58.5,0),dist:195,az:-.6,tilt:.72,
+  sub:'2 × 6 articulating translucent PTFE/ETFE pneumatic arch bays spanning 76 m × 114 m',
+  facts:[['Roof span','114 m longitudinal × 76 m transverse'],['Closing time','~15 minutes (real) · 4.5s interactive'],['Structure','4 tubular steel megatrusses + 12 sliding carrier gantries'],['Membrane','Translucent tensioned PTFE/ETFE cushions']]
+});
+item({
+  cat:'sys',chip:'HYPOGEUM -30M',cls:'s-hyp',name:'30-Metre Underground Hypogeum Pitch Greenhouse',
+  pos:toWorld(-33.2,-15,0),dist:138,az:-1.44,tilt:1.34,cutaway:true,
+  sub:'6-level subterranean climate-controlled greenhouse cave under the West Castellana touchline',
+  facts:[['Excavation depth','-30.0 m below pitch level (6 stacked levels)'],['Dimensions','118 m long × 19 m wide × 30 m deep'],['Agronomy','Magenta/UV horticultural LED grow-lights, irrigation & HVAC'],['Elevator','10 hydraulic vertical lift column pairs']]
+});
+for(let i=0;i<6;i++){
+  const xH=-31.25+i*12.5,yS=(-26.5+i*4.3).toFixed(1);
+  item({
+    cat:'sys',chip:`PITCH TRAY ${i+1}`,cls:'s-hyp',name:`Retractable UEFA Grass Pitch Tray ${i+1} of 6`,
+    pos:toWorld(xH,1.2,0),dist:115,az:-1.1,tilt:1.05,
+    sub:`112 m × 12.5 m hybrid turf steel box-girder tray · Stores at ${yS} m shelf`,
+    facts:[['Tray dimensions','112.0 m × 12.5 m × 1.22 m (~1,500 tonnes)'],['Deployed X offset',`${xH>0?'+':''}${xH.toFixed(2)} m`],['Hypogeum shelf',`Level ${i+1} (${yS} m depth)`],['Turf system','Hybrid reinforced Bermuda/ryegrass + undersoil heating']]
+  });
+}
+item({
+  cat:'sys',chip:'360° HALO BOARD',cls:'s-360',name:'Continuous 360° Halo LED Video Scoreboard',
+  pos:toWorld(0,51,0),dist:130,az:-.8,tilt:1.15,cam360:'pitch360',
+  sub:'Seamless wraparound interior HD LED halo suspended beneath the fixed roof ring + 2 mid-tier 360° LED ribbons',
+  facts:[['Display geometry','360° continuous inward-cantilevered ring (6.4 m tall)'],['Telemetry','Live score, match clock, roof % & Hypogeum status'],['Companion LEDs','2 mid-tier 360° fascia ribbons + pitchside perimeter LED']]
+});
+const spiderItem=item({
+  cat:'sys',chip:'360° SPIDERCAM',cls:'s-360',name:'4-Cable 360° Aerial Broadcast Spidercam',
+  pos:toWorld(0,18,0),dist:75,az:-.7,tilt:1.1,cam360:'spider360',
+  sub:'Gyro-stabilized 360° broadcast cinema rig suspended on 4 Kevlar/fiber-optic winch cables',
+  facts:[['Suspension','4 corner megatruss winches at y = 55.5 m'],['Flight envelope','68 m × 105 m pitch · 11 m to 24 m altitude'],['Interactive mode','Click "360° Spidercam Live" to ride & look 360°']]
+});
+item({
+  cat:'sys',chip:'CONCERT STAGE',cls:'s-sys',name:'Multi-Purpose 360° Concert & Event Arena Floor',
+  pos:toWorld(6,-1.0,0),dist:125,az:-.9,tilt:1.08,
+  sub:'Polished concrete event deck & rising diamond stage revealed when all 6 grass trays retract underground',
+  facts:[['Activation','Automatically rises when Underground Pitch > 88%'],['Multi-use modes','Concerts, NFL International Series, EuroLeague Basketball, Expos']]
+});
+
+// 2. 360° Panoramic Camera Items (for search & browse)
+for(const c of CAMS_360){
+  item({
+    cat:'cam360',chip:c.label.toUpperCase(),cls:'s-360',name:`${c.label} · Interactive Panoramic View`,
+    pos:c.eye?toWorld(...c.eye):toWorld(0,18,0),cam360:c.id,
+    sub:c.desc,
+    facts:[['Projection','Interactive 360° spherical look-around (±80° tilt)'],['FOV',`${c.fov}° wide-angle broadcast lens`],['Controls','Left-drag to look 360° · Scroll to zoom']]
+  });
+}
+
+// 3. Renovated Stadium Architecture Zones
+item({
+  cat:'std',chip:'STEEL FACADE',cls:'s-std',name:'Wraparound Brushed Stainless-Steel Louver Skin',
+  pos:toWorld(-118,26,0),dist:175,az:-1.45,tilt:1.36,
+  sub:'L35 / GMP / Ribas & Ribas curvilinear diagonal-creased stainless-steel slats with night lantern glow',
+  facts:[['Architects','L35 Arquitectos · GMP · Ribas & Ribas'],['Cladding','Curved brushed stainless-steel louvers & ventilation gaps'],['Night effect','Warm gold & royal-blue concourse light slits']]
+});
+item({
+  cat:'std',chip:'85K BOWL',cls:'s-std',name:'5-Tier 85,000-Seat Steep Madridista Seating Bowl',
+  pos:toWorld(45,26,0),dist:160,az:-1.2,tilt:1.05,
+  sub:'Grada Baja, Tribuna, Primer, Segundo, Tercer & Cuarto Anfiteatro + 2 VIP glass skybox rings',
+  facts:[['Capacity','~85,000 spectators'],['Tiers','5 stacked steep seating tiers + 240+ VIP hospitality boxes'],['Seat color','Real Madrid Navy-Cobalt with white club mosaic']]
+});
+item({
+  cat:'std',chip:'360° SKYWALK',cls:'s-std',name:'360° Rooftop Skywalk & Bernabéu Skybar',
+  pos:toWorld(-96,52,0),dist:145,az:-1.3,tilt:1.15,cam360:'skywalk360',
+  sub:'Panoramic 50.4 m upper perimeter promenade overlooking both the pitch and Madrid skyline',
+  facts:[['Elevation','+50.4 m above pitch level'],['Views','360° interior pitch view + Paseo de la Castellana & Sierra de Guadarrama']]
+});
+item({
+  cat:'std',chip:'PALCO DE HONOR',cls:'s-std',name:'Palco de Honor (Royal Presidential VIP Box)',
+  pos:toWorld(-56,15,0),dist:110,az:1.3,tilt:1.18,cam360:'vip360',
+  sub:'Ceremonial trophy & royal hospitality tribune along the West Castellana touchline',
+  facts:[['Stand','Lateral Oeste (Paseo de la Castellana side)'],['Honors','15 UEFA Champions League European Cups']]
+});
+for(const [nm,lx,lz,corner] of [
+  ['Torre A (NW Spiral Ramp)',-86,-88,'Paseo de la Castellana / Rafael Salgado'],
+  ['Torre B (NE Spiral Ramp)',88,-88,'Padre Damián / Rafael Salgado'],
+  ['Torre C (SE Spiral Ramp)',88,88,'Padre Damián / Concha Espina'],
+  ['Torre D (SW Spiral Ramp)',-86,88,'Paseo de la Castellana / Concha Espina'],
+]){
+  item({
+    cat:'std',chip:nm.slice(0,7).toUpperCase(),cls:'s-std',name:nm,
+    pos:toWorld(lx,28,lz),dist:145,az:Math.atan2(lx,lz),tilt:1.2,
+    sub:`48 m cylindrical evacuation & access spiral ramp tower at ${corner}`,
+    facts:[['Corner',corner],['Height','48 m integrated into wraparound steel louver envelope']]
+  });
+}
+
+// 4. Real OpenStreetMap Madrid AZCA Skyscrapers & Chamartín Landmarks
+{
+  const seen=new Set();
+  for(const {rec,c} of TOWERS){
+    const nm=rec.name;if(!nm||seen.has(nm))continue;
+    seen.add(nm);
+    item({
+      cat:'mad',chip:nm.replace(/Torre /i,'T. ').slice(0,14).toUpperCase(),cls:'s-mad',name:nm,
+      pos:V(c,rec.h*.6),dist:Math.max(220,rec.h*2.5),az:.8,tilt:1.15,
+      sub:rec.desc||`Madrid Chamartín / Paseo de la Castellana landmark (${Math.round(rec.h)} m)`,
+      facts:[['Height',`${Math.round(rec.h)} m`],['District','AZCA / Chamartín, Madrid'],['Source','OpenStreetMap footprint']]
+    });
+  }
+}
+
+/* ---------- Selection Ring, Info Card & Floating 3D Labels ---------- */
+const selRing=new THREE.Mesh(
+  new THREE.RingGeometry(5.5,6.8,48).rotateX(-Math.PI/2),
+  new THREE.MeshBasicMaterial({color:0xf5c542,transparent:true,opacity:.92,depthTest:false,side:THREE.DoubleSide})
+);
+selRing.renderOrder=9;selRing.visible=false;scene.add(selRing);
+
+let sel=null;
+function select(it,doFly=true){
+  sel=it;
+  for(const L of LBL)L.el.classList.toggle('sel',L.it===it);
+  if(!it){$('info').classList.remove('on');selRing.visible=false;return}
+  $('ib').className='chip '+it.cls;$('ib').textContent=it.chip;
+  $('it').textContent=it.name;$('is').textContent=it.sub||'';
+  $('id').innerHTML=(it.facts||[]).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
+  $('info').classList.add('on');
+  selRing.position.copy(it.pos);
+  selRing.visible=true;
+
+  if(doFly){
+    if(it.cutaway&&!cutawayOn)applyCutaway(true);
+    if(it.cam360){
+      const p=CAMS_360.find(c=>c.id===it.cam360);
+      if(p)enter360Cam(p);
+    } else {
+      flyToWorld(it.pos,it.dist||180,it.az??-1.1,it.tilt??1.1,1000,45);
+    }
+  }
+}
+$('x').addEventListener('click',()=>select(null,false));
+
+const LBL=[],host=$('labels');
+function addLabel(it,pos,maxD,pri,big){
+  const el=document.createElement('div');
+  el.className='lb '+it.cls+(big?' big':'');
+  el.textContent=it.chip;
+  el.addEventListener('click',()=>select(it,true));
+  host.appendChild(el);
+  const L={el,pos,maxD,pri,it,w:0,h:0,on:false};
+  LBL.push(L);return L;
+}
+let spiderLbl=null;
+for(const it of items){
+  if(it.cat==='cam360'||/^PITCH TRAY [2-5]$/.test(it.chip))continue;
+  const big=it.cat==='sys'||/Picasso|Europa|85K|STEEL/.test(it.chip);
+  const L=addLabel(it,it.pos.clone().add(new THREE.Vector3(0,4,0)),it.cat==='mad'?1800:850,big?9:6,big);
+  if(it===spiderItem)spiderLbl=L;
+}
+LBL.sort((a,b)=>b.pri-a.pri);
+
+/* ---------- Layer Toggles ---------- */
+const LAY=[
+  ['roof','Retractable Roof',['roof']],
+  ['pitch','Pitch & Stage',['pitch']],
+  ['hypogeum','-30m Hypogeum',['hypogeum']],
+  ['halo','360° Halo Board',['halo']],
+  ['bowl','85k Seating Bowl',['bowl']],
+  ['facade','Steel Facade',['facade']],
+  ['city','Madrid & AZCA',['city']],
+  ['roads','Castellana Traffic',['roads']],
+  ['nature','Trees & Parks',['nature']],
+  ['labels','3D Labels',[]],
+];
+const on=Object.fromEntries(LAY.map(l=>[l[0],true]));
+$('lay').innerHTML=LAY.map(([k,t])=>`<label class="tog"><input type="checkbox" id="ly-${k}" checked> ${t}</label>`).join('');
+const applyLayers=()=>{for(const [k,,gs] of LAY)for(const g of gs)if(groups[g])groups[g].visible=on[k]};
+for(const [k] of LAY)$('ly-'+k).addEventListener('change',e=>{on[k]=e.target.checked;applyLayers()});
+
+/* ---------- Browse Directory & Instant Search ---------- */
+const TABS=[
+  ['sys','Systems',i=>i.cat==='sys'],
+  ['cam360','360° Cams',i=>i.cat==='cam360'],
+  ['std','Stadium',i=>i.cat==='std'],
+  ['mad','Madrid / AZCA',i=>i.cat==='mad'],
+];
+let tab='sys';
+function drawList(){
+  $('tabs').innerHTML=TABS.map(([k,t])=>`<button class="btn${k===tab?' on':''}" data-t="${k}">${t}</button>`).join('');
+  const fn=TABS.find(t=>t[0]===tab)[2];
+  const L=items.filter(fn);
+  const desc=tab==='sys'?'Interactive retractable PTFE roof, 6-tray -30m Hypogeum pitch, 360° Halo & Spidercam':
+    tab==='cam360'?'Click any 360° camera to step inside & drag 360° in every direction':
+    tab==='std'?'Renovated brushed stainless-steel facade, 5-tier 85,000-seat bowl, Skywalk & spiral towers':
+    `${L.length} real OpenStreetMap AZCA skyscrapers & Paseo de la Castellana landmarks`;
+  $('list').innerHTML=`<div class="cnt">${desc}</div>`+L.map(i=>`<button class="chip ${i.cls}" data-i="${items.indexOf(i)}" title="${esc(i.name)}">${esc(i.cat==='mad'?i.name:i.chip)}</button>`).join('');
+}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){tab=b.dataset.t;drawList()}});
+$('list').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)select(items[+b.dataset.i],true)});
+
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
+let hits=[],hi=0;
+function search(){
+  const q=norm($('q').value);if(!q){$('res').classList.remove('on');return}
+  hits=items.filter(i=>norm(i.name+' '+i.chip+' '+(i.sub||'')).includes(q)).slice(0,12);hi=0;
+  $('res').innerHTML=hits.length?hits.map((i,k)=>`<button data-k="${k}" class="${k===0?'hi':''}"><span class="chip ${i.cls}">${esc(i.chip)}</span>${esc(i.name)}<small>${esc({sys:'system',cam360:'360° cam',std:'stadium',mad:'Madrid'}[i.cat])}</small></button>`).join(''):'<p style="margin:8px;color:var(--mute)">No matching system, 360° camera, stand or Madrid tower.</p>';
+  $('res').classList.add('on');
+}
+$('q').addEventListener('input',search);
+$('q').addEventListener('keydown',e=>{
+  if(!hits.length)return;
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){hi=(hi+(e.key==='ArrowDown'?1:hits.length-1))%hits.length;[...$('res').children].forEach((b,k)=>b.classList.toggle('hi',k===hi));e.preventDefault()}
+  if(e.key==='Enter'){select(hits[hi],true);$('res').classList.remove('on');$('q').blur()}
+});
+$('res').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){select(hits[+b.dataset.k],true);$('res').classList.remove('on')}});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#find'))$('res').classList.remove('on')});
+
+/* ============================================================================
+   ATMOSPHERE & CHAMPIONS LEAGUE NIGHT CONTROLLER
+   ============================================================================ */
+let night=false,manualNight=false;
+const SKY=(()=>{const mk=stops=>{const t=ctex(16,512,(x,W,H)=>{const g=x.createLinearGradient(0,0,0,H);for(const [o,c] of stops)g.addColorStop(o,c);x.fillStyle=g;x.fillRect(0,0,W,H)});t.mapping=THREE.EquirectangularReflectionMapping;return t};
+  return{
+    day:mk([[0,'#2b67ad'],[.28,'#6ea2d4'],[.46,'#bfd4e6'],[.5,'#e4ebf0'],[.53,'#bfb9aa'],[1,'#8a8579']]),
+    dusk:mk([[0,'#17294d'],[.32,'#5e466b'],[.46,'#d17349'],[.5,'#f0a45d'],[.53,'#483e38'],[1,'#19181e']]),
+    night:mk([[0,'#030611'],[.35,'#081226'],[.47,'#1a2138'],[.5,'#332928'],[.53,'#10131a'],[1,'#07080c']])
+  }})();
+
+function applyAtmosphere(elevDeg,azDeg,nb){
+  const el=elevDeg*Math.PI/180,az=azDeg*Math.PI/180,R=1600;
+  sun.position.set(Math.sin(az)*Math.cos(el)*R,Math.max(40,Math.sin(el)*R),Math.cos(az)*Math.cos(el)*R);
+  const isN=nb>.52,isDusk=!isN&&elevDeg<14;
+  scene.background=isN?SKY.night:isDusk?SKY.dusk:SKY.day;
+  const daylight=Math.max(0,Math.min(1,(elevDeg+6)/42))*(1-nb*.88);
+  sun.intensity=0.14+2.6*daylight;
+  sun.color.setHSL(isDusk?.075:.105,isDusk?.68:.18,isN?.25:.96);
+  hemi.intensity=0.28+0.70*(1-nb*.72);
+  scene.environmentIntensity=0.18+0.28*(1-nb*.65);
+  renderer.toneMappingExposure=0.98+0.22*nb;
+  LG.visible=nb>.32;
+  bowlLight.intensity=(isN?2.8:1.0)+roofVal*1.15;
+  if(isN!==night){
+    night=isN;
+    $('night').classList.toggle('on',night);
+    for(const fn of nightFns)fn(night);
+  }
+}
+
+$('night').addEventListener('click',()=>{
+  manualNight=true;
+  const toNight=!night;
+  applyAtmosphere(toNight?-8:46,215,toNight?1:0);
+});
+
+/* ============================================================================
+   THEATRE.JS INTEGRATION (@theatre/core + @theatre/studio)
+   60s 4-Act Keyframed Sequence:
+   Act 1 (0-15s): Paseo de la Castellana -> Brushed Steel Crown -> 360° Bowl & Halo
+   Act 2 (15-30s): Inside-Bowl & High View as Retractable Roof Closes (0% -> 100%)
+   Act 3 (30-48s): X-Ray Cutaway into -30m Hypogeum as 6 Grass Trays Retract & Stage Rises!
+   Act 4 (48-60s): Sunset -> Champions League Night Lantern Facade & AZCA Skyline
+   ============================================================================ */
+let studioOpen=false,thPlaying=false,thCamSync=true;
+try{studio.initialize();studio.ui.hide()}catch(e){console.warn('Theatre.js Studio init:',e)}
+
+const kf=(id,pos,val)=>({id,position:pos,value:val,handles:[.42,0,.58,1],connectedRight:true,type:'bezier'});
+const track=(id,pts)=>({type:'BasicKeyframedTrack',__debugName:id,keyframes:pts.map(([p,v],i)=>kf(`${id}_${i}`,p,v))});
+
+const THEATRE_STATE={
+  definitionVersion:'0.4.0',
+  revisionHistory:['bernabeu_rma_v1'],
+  sheetsById:{
+    'Bernabeu Director':{
+      staticOverrides:{byObject:{}},
+      sequence:{
+        type:'PositionalSequence',
+        length:60,
+        subUnitsPerUnit:30,
+        tracksByObject:{
+          'Camera Rig':{
+            trackIdByPropPath:{'["x"]':'cx','["y"]':'cy','["z"]':'cz','["tx"]':'tx','["ty"]':'ty','["tz"]':'tz','["fov"]':'fov'},
+            trackData:{
+              cx:track('cx',[[0,-275],[7,-155],[14,-18],[16,0],[24,25],[29,-95],[31,-162],[40,-148],[47,-115],[53,-265],[60,-275]]),
+              cy:track('cy',[[0,138],[7,168],[14,22],[16,6],[24,38],[29,135],[31,14],[40,-4],[47,36],[53,155],[60,138]]),
+              cz:track('cz',[[0,145],[7,40],[14,38],[16,28],[24,-34],[29,88],[31,42],[40,-24],[47,85],[53,185],[60,145]]),
+              tx:track('tx',[[0,0],[7,0],[14,0],[16,0],[24,0],[29,0],[31,-33],[40,-33],[47,4],[53,-10],[60,0]]),
+              ty:track('ty',[[0,20],[7,22],[14,38],[16,46],[24,48],[29,44],[31,-13],[40,-16],[47,4],[53,24],[60,20]]),
+              tz:track('tz',[[0,0],[7,0],[14,-20],[16,-22],[24,0],[29,0],[31,0],[40,0],[47,0],[53,10],[60,0]]),
+              fov:track('fov',[[0,45],[14,58],[16,65],[28,48],[31,45],[48,46],[60,45]]),
+            }
+          },
+          'Stadium Mechanics':{
+            trackIdByPropPath:{'["roofClose"]':'rc','["pitchRetract"]':'pr','["cutaway"]':'cw'},
+            trackData:{
+              rc:track('rc',[[0,0],[14,0],[15.5,0.02],[27.5,1],[56,1],[60,0]]),
+              pr:track('pr',[[0,0],[29.5,0],[31,0.04],[45.5,1],[55,1],[60,0]]),
+              cw:track('cw',[[0,0],[29.5,0],[30.5,1],[47.5,1],[49,0],[60,0]]),
+            }
+          },
+          'Atmosphere & Lighting':{
+            trackIdByPropPath:{'["sunElevation"]':'se','["sunAzimuth"]':'sa','["nightBlend"]':'nb'},
+            trackData:{
+              se:track('se',[[0,46],[32,40],[47,14],[51,1],[56,-8],[60,46]]),
+              sa:track('sa',[[0,215],[47,255],[56,272],[60,215]]),
+              nb:track('nb',[[0,0],[47.5,0],[51.5,.75],[54,1],[58.8,1],[60,0]]),
+            }
+          }
+        }
+      }
+    }
+  }
+};
+
+const thProject=getProject('Santiago Bernabeu 3D',{state:THEATRE_STATE});
+const thSheet=thProject.sheet('Bernabeu Director');
+const thCamObj=thSheet.object('Camera Rig',{
+  x:types.number(-275,{range:[-1500,1500]}),
+  y:types.number(138,{range:[-28,900]}),
+  z:types.number(145,{range:[-1500,1500]}),
+  tx:types.number(0,{range:[-800,800]}),
+  ty:types.number(20,{range:[-30,250]}),
+  tz:types.number(0,{range:[-800,800]}),
+  fov:types.number(45,{range:[24,78]}),
+});
+const thMechObj=thSheet.object('Stadium Mechanics',{
+  roofClose:types.number(0,{range:[0,1]}),
+  pitchRetract:types.number(0,{range:[0,1]}),
+  cutaway:types.number(0,{range:[0,1]}),
+});
+const thAtmObj=thSheet.object('Atmosphere & Lighting',{
+  sunElevation:types.number(46,{range:[-15,75]}),
+  sunAzimuth:types.number(215,{range:[0,360]}),
+  nightBlend:types.number(0,{range:[0,1]}),
+});
+
+function setPlay(v){
+  thPlaying=v;
+  $('th-play').classList.toggle('on',v);
+  $('th-play').textContent=v?'⏸ Pause':'▶ Play Tour';
+  if(v){
+    manualNight=false;roofGoal=null;pitchGoal=null;
+    if(thCamSync)exit360Mode(true);
+    thSheet.sequence.play({iterationCount:Infinity,range:[0,60]});
+  } else {
+    thSheet.sequence.pause();
+  }
+}
+$('th-play').addEventListener('click',()=>setPlay(!thPlaying));
+$('th-scrub').addEventListener('input',e=>{
+  if(thPlaying)setPlay(false);
+  manualNight=false;roofGoal=null;pitchGoal=null;
+  thSheet.sequence.position=parseFloat(e.target.value);
+});
+$('th-acts').addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  manualNight=false;roofGoal=null;pitchGoal=null;
+  thCamSync=true;$('th-cam').classList.add('on');
+  exit360Mode(true);
+  thSheet.sequence.position=parseFloat(b.dataset.act);
+  if(!thPlaying)setPlay(true);
+});
+$('th-cam').addEventListener('click',()=>{
+  thCamSync=!thCamSync;
+  $('th-cam').classList.toggle('on',thCamSync);
+  if(thCamSync){exit360Mode(true);fly=null}
+});
+$('studio-btn').addEventListener('click',()=>{
+  studioOpen=!studioOpen;
+  $('studio-btn').classList.toggle('on',studioOpen);
+  try{if(studioOpen)studio.ui.restore();else studio.ui.hide()}catch(e){console.warn(e)}
+});
+
+onChange(thSheet.sequence.pointer.position,pos=>{
+  $('th-scrub').value=pos.toFixed(2);
+  $('th-time').textContent=`${pos.toFixed(1).padStart(4,'0')}s / 60s`;
+});
+onChange(thAtmObj.props,v=>{
+  if(!manualNight&&(thPlaying||document.activeElement===$('th-scrub')))applyAtmosphere(v.sunElevation,v.sunAzimuth,v.nightBlend);
+});
+onChange(thMechObj.props,v=>{
+  if(thPlaying||document.activeElement===$('th-scrub')){
+    applyRoof(v.roofClose);
+    applyPitch(v.pitchRetract);
+    const wantCut=v.cutaway>.5;
+    if(wantCut!==cutawayOn)applyCutaway(wantCut);
+  }
+});
+onChange(thCamObj.props,v=>{
+  if((thPlaying||document.activeElement===$('th-scrub'))&&thCamSync&&!fly&&!active360){
+    const pW=toWorld(v.x,v.y,v.z),tW=toWorld(v.tx,v.ty,v.tz);
+    camera.position.copy(pW);
+    controls.target.copy(tW);
+    if(Math.abs(camera.fov-v.fov)>.05){camera.fov=v.fov;camera.updateProjectionMatrix()}
+  }
+});
+
+controls.addEventListener('start',()=>{
+  fly=null;
+  if(thPlaying&&thCamSync){thCamSync=false;$('th-cam').classList.remove('on')}
+  // Save user-dragged 360° look direction when riding dynamic Spidercam!
+  if(active360?.dynamic){
+    spiderLookDir.copy(controls.target).sub(camera.position).normalize();
+  }
+});
+controls.addEventListener('change',()=>{
+  if(active360?.dynamic){
+    const d=controls.target.clone().sub(camera.position);
+    if(d.lengthSq()>1e-5)spiderLookDir.copy(d.normalize());
+  }
+});
+
+$('comp').addEventListener('click',()=>{
+  if(active360){
+    const eye=controls.target.clone();
+    camera.position.set(eye.x,eye.y,eye.z+0.45);
+    return;
+  }
+  const d=camera.position.distanceTo(controls.target);
+  const tilt=Math.acos(Math.min(1,Math.max(-1,(camera.position.y-controls.target.y)/d)));
+  flyToWorld(controls.target.clone(),d,0,tilt,750,camera.fov);
+});
+$('menu').addEventListener('click',()=>$('side').classList.toggle('open'));
+
+/* ============================================================================
+   RENDER LOOP (Motorized Roof/Pitch Actuators + 360° Halo Telemetry + Spidercam)
+   ============================================================================ */
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+
+const v3=new THREE.Vector3(),placed=[];
+let last=performance.now(),lastHaloDraw=0;
+
+function frame(now){
+  const dt=Math.min(.1,(now-last)/1000);last=now;
+  const sec=now/1000;
+
+  // 1. Smooth motorized Retractable Roof & -30m Underground Pitch actuators
+  if(roofGoal!==null){
+    const step=dt/4.5; // 4.5s full roof travel
+    const diff=roofGoal-roofVal;
+    if(Math.abs(diff)<=step){applyRoof(roofGoal);roofGoal=null;updateMechUI()}
+    else applyRoof(roofVal+Math.sign(diff)*step);
+  }
+  if(pitchGoal!==null){
+    const step=dt/8.5; // 8.5s full 6-tray subterranean storage sequence
+    const diff=pitchGoal-pitchVal;
+    if(Math.abs(diff)<=step){applyPitch(pitchGoal);pitchGoal=null;updateMechUI()}
+    else applyPitch(pitchVal+Math.sign(diff)*step);
+  }
+
+  // 2. Update 4-cable 360° Aerial Spidercam & live 360° Halo Video Scoreboard (~8 Hz canvas refresh)
+  if(STAD?.updateSpidercam){
+    const sp=STAD.updateSpidercam(sec);
+    const spWorld=toWorld(sp.localPos.x,sp.localPos.y,sp.localPos.z);
+    spiderItem.pos.copy(spWorld);
+    if(spiderLbl)spiderLbl.pos.copy(spWorld).setY(spWorld.y+2.2);
+
+    // If riding the 360° Aerial Spidercam, move the 360° gimbal eye smoothly with the cable rig while preserving user's 360° drag angle!
+    if(active360?.id==='spider360'){
+      const eyeW=spWorld.clone().add(new THREE.Vector3(0,-.35,0));
+      controls.target.copy(eyeW);
+      camera.position.copy(eyeW).addScaledVector(spiderLookDir,-0.45);
+    }
+  }
+  if(STAD?.drawHaloBoard&&now-lastHaloDraw>125){
+    lastHaloDraw=now;
+    STAD.drawHaloBoard(sec,roofVal*100,pitchVal*100);
+  }
+
+  // 3. Optional 360° Auto-Pan / Auto-Orbit
+  if(autoPan&&!fly){
+    const angStep=dt*(active360?0.32:0.22);
+    const off=camera.position.clone().sub(controls.target);
+    const cos=Math.cos(angStep),sin=Math.sin(angStep);
+    const nx=off.x*cos-off.z*sin,nz=off.x*sin+off.z*cos;
+    camera.position.set(controls.target.x+nx,camera.position.y,controls.target.z+nz);
+    if(active360?.dynamic)spiderLookDir.copy(controls.target).sub(camera.position).normalize();
+  }
+
+  // 4. Camera fly transition & OrbitControls update
+  if(fly){
+    const k=Math.min(1,(now-fly.t0)/fly.dur),e=ease(k);
+    camera.position.lerpVectors(fly.p0,fly.p1,e);
+    controls.target.lerpVectors(fly.q0,fly.q1,e);
+    if(k>=1)fly=null;
+  }
+  controls.update();
+  for(const f of frameFns)f(now,dt);
+
+  if(selRing.visible){
+    const s=1+.06*Math.sin(now/220);
+    selRing.scale.setScalar(s);
+  }
+
+  renderer.render(scene,camera);
+
+  // Compass rotation
+  const az=Math.atan2(camera.position.x-controls.target.x,camera.position.z-controls.target.z);
+  $('needle').style.transform=`rotate(${az*180/Math.PI}deg)`;
+
+  // 5. Screen-space floating 3D labels (hidden cleanly while inside a 360° panoramic camera unless selected)
+  placed.length=0;const W=innerWidth,H=innerHeight;
+  for(const L of LBL){
+    let show=on.labels&&(!active360||L.it===sel);
+    if(show){
+      const d=camera.position.distanceTo(L.pos);
+      show=d<L.maxD||L.it===sel;
+    }
+    if(show){v3.copy(L.pos).project(camera);show=v3.z<1&&Math.abs(v3.x)<1.08&&Math.abs(v3.y)<1.08}
+    if(show){
+      const x=(v3.x+1)/2*W,y=(1-v3.y)/2*H;
+      if(!L.w){L.el.style.display='block';L.on=true;L.w=L.el.offsetWidth;L.h=L.el.offsetHeight}
+      const r=[x-L.w/2,y-L.h-8,x+L.w/2,y];
+      if(L.it!==sel&&placed.some(p=>r[0]<p[2]+3&&r[2]>p[0]-3&&r[1]<p[3]+3&&r[3]>p[1]-3))show=false;
+      else{placed.push(r);L.el.style.transform=`translate(${(x-L.w/2)|0}px,${(y-L.h-8)|0}px)`}
+    }
+    if(show!==L.on){L.on=show;L.el.style.display=show?'block':'none'}
+  }
+
+  requestAnimationFrame(frame);
+}
+
+/* ---------- Launch Initial View ---------- */
+applyAtmosphere(46,215,0);
+applyRoof(0);
+applyPitch(0);
+applyLayers();
+drawList();
+
+{
+  const v=EXT_VIEWS[0],tW=toWorld(...v.target);
+  controls.target.copy(tW);
+  camera.position.set(
+    tW.x+Math.sin(v.az)*Math.sin(v.tilt)*v.dist,
+    tW.y+Math.cos(v.tilt)*v.dist,
+    tW.z+Math.cos(v.az)*Math.sin(v.tilt)*v.dist
+  );
+  syncCamButtons('overview');
+}
+
+$('load').remove();
+if(DEV)window.__dev={THREE,scene,camera,controls,stadiumRoot,STAD,MECH,items,select,enter360Cam,exit360Mode,applyRoof,applyPitch,applyCutaway,thProject,thSheet,studio};
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
