@@ -11,8 +11,8 @@ click any runway, taxiway, stand, gate, building or aircraft for details, and sw
 - Detailed terminals, control tower, hangars and jet bridges
 - Surrounding city buildings, roads and flyovers, rail, water, parks, trees and standing traffic
 - Airfield signs, PAPI lights, approach-light structures, apron light masts and ground support vehicles
-- Parked airliners modelled to real dimensions (A320neo, A321neo, 737-8, 787-8/-9, 777-300ER, A350-900,
-  A330-300, A380, ATR 72-600) in invented paint schemes, plus a demo flight that lands and takes off
+- Airliners including the A320neo, A321neo, A330, A340, A350, A380, 747, 767, 777 and 787 families and a preserved
+  Concorde, in colours modelled on real airlines, plus moving A340-600 and A380 flights to follow
 - Search, browse lists, preset views, layer switches, night lighting and a follow-the-flight camera
 - Parallel runways 09L/27R and 09R/27L
 - Theatre.js director controls: a camera sequence with a timeline bar you can play and scrub, and Theatre.js Studio for editing it
@@ -22,7 +22,7 @@ click any runway, taxiway, stand, gate, building or aircraft for details, and sw
 Everything runs from this folder, with no build step and no internet connection needed.
 
 - **macOS:** double-click `start.command`. It serves the folder on `127.0.0.1` (port 8790, or the next free one) and
-  opens Safari. Close its Terminal window to stop it.
+  opens your default browser. Close its Terminal window to stop it.
 - **Anywhere:** start any static server in this folder and open `index.html`, for example
 
   ```bash
@@ -70,13 +70,16 @@ instead of `vendor/`. Everything is deterministic: there is no `Math.random`, so
 ./fetch_osm.sh
 ```
 
-This downloads the airport (51.428,-0.543,51.548,-0.282) from the Overpass API into `osm/` (ignored by git) and rebuilds `data.json`.
+This downloads the airport (`51.448,-0.508,51.492,-0.410`) and its surroundings (up to `51.430,-0.540,51.507,-0.390`) from the Overpass API
+into `osm/` (ignored by git) and rebuilds `data.json`. Areas are south, west, north, east. The map changes over time, so a
+rebuilt model can differ from the one committed here.
 
 ## Accuracy
 
 - Layout, names and positions come from OpenStreetMap and are only as complete as the map.
 - Building heights are estimated where the map gives none; the detail modules add plausible, generic detail.
-- Aircraft types are placed for illustration and the paint schemes are invented; it is not live traffic.
+- Aircraft types are placed for illustration; it is not live traffic. Airline colours belong to their owners, and this is
+  an unofficial model.
 - Built in a separate session on the same engine. Theatre.js is vendored in `vendor/theatre/`: `@theatre/core` is Apache-2.0 and `@theatre/studio` is AGPL-3.0, so check those terms before reusing Studio.
 
 ## Credits and licences
